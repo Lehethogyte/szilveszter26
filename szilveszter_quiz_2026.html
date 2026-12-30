@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Night 2026</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 25px; background: #0b1120; color: white;
+  font-family: Arial, sans-serif; text-align: center;
+}
+header { margin-bottom: 25px; }
+h1 { font-size: clamp(32px, 5vw, 55px); letter-spacing: 5px; color: #f5c76b; margin: 8px; }
+.subtitle { color: #aab8d0; letter-spacing: 3px; font-size: 13px; }
+.scores {
+  display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;
+  margin: 25px auto;
+}
+.team {
+  background: #17243b; border: 1px solid #354763; border-radius: 12px;
+  padding: 12px 20px; min-width: 190px;
+}
+.team input {
+  width: 130px; background: transparent; border: none; color: white;
+  text-align: center; font-size: 17px; font-weight: bold;
+}
+.team strong { display: block; font-size: 30px; color: #f5c76b; margin-top: 8px; }
+.board {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px; max-width: 1250px; margin: auto;
+}
+.category {
+  background: #243b60; color: #f5c76b; padding: 18px 5px; border-radius: 9px;
+  font-weight: bold; font-size: clamp(12px, 1.5vw, 18px); min-height: 65px;
+  display: flex; align-items: center; justify-content: center;
+}
+.question-cell {
+  background: #173c70; color: #f5c76b; border: 2px solid #315d91;
+  border-radius: 9px; min-height: 90px; font-size: clamp(20px, 3vw, 30px);
+  font-weight: bold; cursor: pointer; transition: .2s;
+}
+.question-cell:hover:not(:disabled) { background: #28578f; transform: scale(1.03); }
+.question-cell:disabled {
+  background: #152034; color: #627089; border-color: #263248; cursor: default;
+}
+.reset {
+  margin-top: 25px; padding: 12px 25px; background: #263a59; color: white;
+  border: 1px solid #526783; border-radius: 8px; cursor: pointer; font-size: 15px;
+}
+.reset:hover { background: #385477; }
+.modal {
+  display: none; position: fixed; inset: 0; z-index: 10;
+  background: rgba(3, 8, 20, .96); padding: 20px;
+  align-items: center; justify-content: center;
+}
+.modal-content {
+  background: #17243b; border: 2px solid #d5a94f; border-radius: 18px;
+  width: 100%; max-width: 750px; padding: 35px 25px; position: relative;
+  max-height: 90vh; overflow-y: auto;
+}
+.points { color: #f5c76b; font-size: 19px; font-weight: bold; }
+#question { font-size: clamp(23px, 4vw, 34px); margin: 25px 0; line-height: 1.35; }
+#timer {
+  display: inline-block; margin: 8px 0 0; padding: 9px 20px;
+  border: 2px solid #f5c76b; border-radius: 10px;
+  color: #f5c76b; font-size: 30px; font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+#timer.warning { color: #ff7777; border-color: #ff7777; }
+.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.answer {
+  background: #263e61; border: 1px solid #456387; color: white;
+  padding: 18px 10px; border-radius: 9px; font-size: 17px; line-height: 1.3;
+}
+.answer.correct { background: #17653f; border: 2px solid #55d68b; color: white; }
+#correctAnswer {
+  display: none; color: #66e29b; font-size: 23px; font-weight: bold; margin: 22px 0;
+}
+.actions {
+  display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 20px;
+}
+.actions button {
+  padding: 13px 18px; border: none; border-radius: 8px;
+  cursor: pointer; font-size: 15px; font-weight: bold;
+}
+.reveal { background: #e5b64e; color: #17243b; }
+.team1 { background: #2674c7; color: white; }
+.team2 { background: #a34aaf; color: white; }
+.team3 { background: #16877b; color: white; }
+.team4 { background: #b45b32; color: white; }
+.skip { background: #475569; color: white; }
+.close {
+  position: absolute; right: 17px; top: 12px; background: none;
+  color: white; border: none; font-size: 28px; cursor: pointer;
+}
+@media(max-width: 650px) {
+  body { padding: 10px; }
+  .board { gap: 4px; }
+  .category { padding: 8px 2px; min-height: 65px; font-size: 11px; overflow-wrap: anywhere; }
+  .question-cell { min-height: 65px; }
+  .answers { grid-template-columns: 1fr; }
+  .modal-content { padding: 30px 15px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="subtitle">NEW YEAR EDITION · 2026</div>
+  <h1>SZILVESZTER</h1>
+  <div class="subtitle">5 KATEGÓRIA · 25 KÉRDÉS · 1 GYŐZTES</div>
+</header>
+
+<section class="scores">
+  <div class="team">
+    <input id="name1" value="1. CSAPAT">
+    <strong id="score1">0</strong>
+  </div>
+  <div class="team">
+    <input id="name2" value="2. CSAPAT">
+    <strong id="score2">0</strong>
+  </div>
+  <div class="team">
+    <input id="name3" value="3. CSAPAT">
+    <strong id="score3">0</strong>
+  </div>
+  <div class="team">
+    <input id="name4" value="4. CSAPAT">
+    <strong id="score4">0</strong>
+  </div>
+</section>
+
+<main class="board" id="board"></main>
+<button class="reset" onclick="resetGame()">ÚJ JÁTÉK</button>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <button class="close" onclick="closeModal()">×</button>
+    <div class="points" id="points"></div>
+    <div id="timer">01:00</div>
+    <h2 id="question"></h2>
+    <div class="answers" id="answers"></div>
+    <div id="correctAnswer"></div>
+    <div class="actions">
+      <button class="reveal" id="revealBtn" onclick="revealAnswer()">HELYES VÁLASZ</button>
+    </div>
+    <div class="actions" id="scoreActions" style="display:none">
+      <button class="team1" id="award1" onclick="awardPoints(0)"></button>
+      <button class="team2" id="award2" onclick="awardPoints(1)"></button>
+      <button class="team3" id="award3" onclick="awardPoints(2)"></button>
+      <button class="team4" id="award4" onclick="awardPoints(3)"></button>
+      <button class="skip" onclick="finishWithoutPoints()">SENKI NEM KAP PONTOT</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const categories = [
+  {
+    name: "2026 ÉV",
+    questions: [
+      {
+        q: "Melyik párt nyerte meg a 2026-os magyar országgyűlési választásokat?",
+        a: ["Fidesz", "Demokratikus Koalíció", "TISZA Párt", "Mi Hazánk"],
+        c: 2
+      },
+      {
+        q: "Mikor volt a 2026-os EMABISZ koncert?",
+        a: ["December 14–15.", "November 27–28.", "December 11–12.", "December 12–13."],
+        c: 2
+      },
+      {
+        q: "Melyik ország nyerte meg a 2026-os labdarúgó-világbajnokságot?",
+        a: ["Argentína", "Spanyolország", "Franciaország", "Anglia"],
+        c: 1
+      },
+      {
+        q: "Mikor volt az OBIK26?",
+        a: ["Szeptember 17–19.", "Szeptember 25–27.", "Szeptember 11–13.", "Szeptember 18–20."],
+        c: 3
+      },
+      {
+        q: "Mi volt a NASA Artemis II küldetésének legfontosabb célja 2026-ban?",
+        a: ["Emberes Hold körüli repülés Holdra szállás nélkül", "Emberes leszállás a Hold déli pólusánál", "Űrállomás építése a Hold körüli pályán", "Emberes Mars körüli próbarepülés"],
+        c: 0
+      }
+    ]
+  },
+  {
+    name: "FILMEK",
+    questions: [
+      {
+        q: "Melyik két híres játékfigura szerepel a Toy Story-filmekben?",
+        a: ["Shrek és Szamár", "Woody és Buzz", "Nemo és Dory", "Gru és Minyonok"],
+        c: 1
+      },
+      {
+        q: "Melyik színész játssza Pókembert a 2026-os filmben?",
+        a: ["Tobey Maguire", "Andrew Garfield", "Tom Holland", "Robert Pattinson"],
+        c: 2
+      },
+      {
+        q: "Melyik bibliai eseménysorozat áll a The Chosen 6. évadának középpontjában?",
+        a: ["Jézus születése és a napkeleti bölcsek látogatása", "Jézus utolsó napja, az elfogatásától a keresztre feszítésig vezető események", "Jézus feltámadása és a tanítványok missziója", "Pál apostol megtérése és missziós útjai"],
+        c: 1
+      },
+      {
+        q: "Melyik színész tér vissza a Marvel-filmekbe Doctor Doom szerepében?",
+        a: ["Chris Evans", "Benedict Cumberbatch", "Chris Hemsworth", "Robert Downey Jr."],
+        c: 3
+      },
+      {
+        q: "Melyik színész alakítja Jézust a The Chosenben, A passióban és a Názáreti Jézusban, ebben a sorrendben?",
+        a: ["Jonathan Roumie – Jim Caviezel – Robert Powell", "Jim Caviezel – Robert Powell – Jonathan Roumie", "Robert Powell – Jonathan Roumie – Jim Caviezel", "Jonathan Roumie – Robert Powell – Jim Caviezel"],
+        c: 0
+      }
+    ]
+  },
+  {
+    name: "BIBLIA",
+    questions: [
+      {
+        q: "Mi volt Jézus első csodatétele?",
+        a: ["Betesdai beteg meggyógyítása", "Vizet borrá változtatta", "Ötezer ember megvendégelése", "Tíz leprás meggyógyítása"],
+        c: 1
+      },
+      {
+        q: "Hogy hívták az apostolt, akit Júdás helyett választottak?",
+        a: ["András", "Júdás", "Mátyás", "Nátán"],
+        c: 2
+      },
+      {
+        q: "Mi a Szentírás utolsó előtti szava (Károli-fordításban)?",
+        a: ["mindnyájatokkal", "eljövök", "Ámen", "Kezdetben"],
+        c: 0
+      },
+      {
+        q: "Ki volt Izrael első bírája?",
+        a: ["Gedeon", "Józsué", "Otniel", "Sámuel"],
+        c: 2
+      },
+      {
+        q: "Melyik próféta kapta azt az utasítást Istentől, hogy vegye feleségül Gómert, a hűtlen asszonyt, jelképként Izrael hűtlenségére?",
+        a: ["Ámos", "Hóseás", "Mikeás", "Habakuk"],
+        c: 1
+      }
+    ]
+  },
+  {
+    name: "MAGYAR IRODALOM",
+    questions: [
+      {
+        q: "Milyen nyelven íródott a Himnusz?",
+        a: ["Orosz", "Mandarin", "Román", "Magyar"],
+        c: 3
+      },
+      {
+        q: "Ki írta a Toldi című elbeszélő költeményt?",
+        a: ["Ady Endre", "Jókai Mór", "Arany János", "Kölcsey Ferenc"],
+        c: 2
+      },
+      {
+        q: "Hány versszaka van a magyar Himnusznak?",
+        a: ["15", "6", "8", "2"],
+        c: 2
+      },
+      {
+        q: "Melyik irodalmi korszakhoz tartozik Madách Imre Az ember tragédiája című műve?",
+        a: ["Romantika", "Realizmus", "Klasszicizmus", "Szimbolizmus"],
+        c: 0
+      },
+      {
+        q: "Melyik mű a legkorábban fennmaradt magyar nyelvemlék?",
+        a: ["Halotti beszéd és könyörgés", "Légy jó mindhalálig", "Biblia", "Ó magyar Mária-siralom"],
+        c: 0
+      }
+    ]
+  },
+  {
+    name: "RANDOM",
+    questions: [
+      {
+        q: "Melyik állat alszik általában a legtöbbet egy nap alatt?",
+        a: ["Barna denevér", "Koala", "Háromujjú lajhár", "Óriás tatu"],
+        c: 1
+      },
+      {
+        q: "Hány szíve van egy polipnak?",
+        a: ["1", "2", "3", "4"],
+        c: 2
+      },
+      {
+        q: "Melyik két országgal határos Panama?",
+        a: ["Nicaragua és Kolumbia", "Costa Rica és Kolumbia", "Costa Rica és Venezuela", "Honduras és Ecuador"],
+        c: 1
+      },
+      {
+        q: "Melyik testrészünkben található a legkisebb csont az emberi testben?",
+        a: ["Orr", "Kéz", "Fül", "Láb"],
+        c: 2
+      },
+      {
+        q: "Melyik szoros választja el Ázsiát Észak-Amerikától?",
+        a: ["Gibraltári-szoros", "Bering-szoros", "Boszporusz", "Magellán-szoros"],
+        c: 1
+      }
+    ]
+  }
+];
+
+const points = [100, 200, 300, 400, 500];
+let used = {};
+let scores = [0, 0, 0, 0];
+let current = null;
+let timeLeft = 60;
+let timerInterval = null;
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timeLeft = 60;
+  updateTimer();
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimer();
+
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      revealAnswer(true);
+    }
+  }, 1000);
+}
+
+function updateTimer() {
+  const timer = document.getElementById("timer");
+  const minutes = Math.floor(timeLeft / 60);
+  const seconds = timeLeft % 60;
+  timer.textContent =
+    String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+  timer.classList.toggle("warning", timeLeft <= 10);
+}
+
+function renderBoard() {
+  const board = document.getElementById("board");
+  board.innerHTML = "";
+
+  categories.forEach(cat => {
+    const title = document.createElement("div");
+    title.className = "category";
+    title.textContent = cat.name;
+    board.appendChild(title);
+  });
+
+  for (let qi = 0; qi < 5; qi++) {
+    categories.forEach((cat, ci) => {
+      const key = ci + "-" + qi;
+      const btn = document.createElement("button");
+      btn.className = "question-cell";
+      btn.textContent = used[key] ? "✓" : points[qi];
+      btn.disabled = !!used[key];
+      btn.onclick = () => openQuestion(ci, qi);
+      board.appendChild(btn);
+    });
+  }
+}
+
+function openQuestion(ci, qi) {
+  current = { ci, qi, ...categories[ci].questions[qi], points: points[qi] };
+
+  document.getElementById("points").textContent =
+    categories[ci].name + " · " + points[qi] + " PONT";
+  document.getElementById("question").textContent = current.q;
+
+  const answers = document.getElementById("answers");
+  answers.innerHTML = "";
+
+  current.a.forEach((answer, i) => {
+    const div = document.createElement("div");
+    div.className = "answer";
+    div.textContent = String.fromCharCode(65 + i) + ") " + answer;
+    div.id = "answer-" + i;
+    answers.appendChild(div);
+  });
+
+  document.getElementById("correctAnswer").style.display = "none";
+  document.getElementById("revealBtn").style.display = "inline-block";
+  document.getElementById("scoreActions").style.display = "none";
+  document.getElementById("modal").style.display = "flex";
+  startTimer();
+}
+
+function revealAnswer(timeExpired = false) {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  if (timeExpired) {
+    document.getElementById("timer").textContent = "LEJÁRT AZ IDŐ!";
+    document.getElementById("timer").classList.add("warning");
+  }
+  document.getElementById("answer-" + current.c).classList.add("correct");
+  document.getElementById("correctAnswer").textContent =
+    "Helyes válasz: " + String.fromCharCode(65 + current.c) + " – " + current.a[current.c];
+  document.getElementById("correctAnswer").style.display = "block";
+  document.getElementById("revealBtn").style.display = "none";
+  document.getElementById("scoreActions").style.display = "flex";
+
+  for (let i = 0; i < 4; i++) {
+    document.getElementById("award" + (i + 1)).textContent =
+      document.getElementById("name" + (i + 1)).value + " +" + current.points;
+  }
+}
+
+function awardPoints(team) {
+  scores[team] += current.points;
+  updateScores();
+  markUsed();
+}
+
+function finishWithoutPoints() { markUsed(); }
+
+function markUsed() {
+  used[current.ci + "-" + current.qi] = true;
+  closeModal();
+  renderBoard();
+}
+
+function closeModal() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  document.getElementById("modal").style.display = "none";
+}
+
+function updateScores() {
+  for (let i = 0; i < 4; i++) {
+    document.getElementById("score" + (i + 1)).textContent = scores[i];
+  }
+}
+
+function resetGame() {
+  if (!confirm("Biztosan újraindítod a játékot? Minden pont és kérdés visszaáll.")) return;
+  used = {};
+  scores = [0, 0, 0, 0];
+  updateScores();
+  renderBoard();
+}
+
+renderBoard();
+</script>
+</body>
+</html>
